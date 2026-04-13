@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe Ultra | JS Games</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --accent: #3b82f6;
+            --p1-color: #22c55e;
+            --p2-color: #ef4444;
+            --text: #f8fafc;
+        }
+
+        body {
+            margin: 0; background: var(--bg); color: var(--text);
+            font-family: 'Segoe UI', sans-serif;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; touch-action: manipulation;
+        }
+
+        /* --- Cabeçalho e Voltar --- */
+        nav {
+            width: 100%; padding: 15px 30px; display: flex;
+            justify-content: space-between; align-items: center;
+            background: rgba(30, 41, 59, 0.8); box-sizing: border-box;
+        }
+
+        .back-btn {
+            color: var(--accent); text-decoration: none; font-weight: bold;
+            display: flex; align-items: center; gap: 5px; cursor: pointer;
+        }
+
+        /* --- Painel de Controle --- */
+        #game-setup {
+            background: var(--card); padding: 20px; border-radius: 15px;
+            margin: 20px 0; width: 90%; max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        select, input {
+            width: 100%; padding: 10px; margin: 10px 0;
+            background: #0f172a; border: 1px solid #334155;
+            border-radius: 8px; color: white; box-sizing: border-box;
+        }
+
+        .btn-start {
+            width: 100%; padding: 12px; background: var(--accent);
+            border: none; border-radius: 8px; color: white;
+            font-weight: bold; cursor: pointer;
+        }
+
+        /* --- Tabuleiro --- */
+        #status { font-size: 1.2rem; margin: 15px 0; font-weight: bold; height: 30px; }
+
+        #board {
+            display: grid; grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 10px; background: #334155; padding: 10px;
+            border-radius: 12px; box-shadow: 0 0 30px rgba(0,0,0,0.5);
+        }
+
+        .cell {
+            background: var(--card); border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 3rem; font-weight: 900; cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .cell:hover { background: #2d3a4f; }
+        .cell.x { color: var(--p1-color); }
+        .cell.o { color: var(--p2-color); }
+
+        /* Animação de Vitória */
+        .win { background: #1e293b !important; transform: scale(1.1); box-shadow: 0 0 15px var(--accent); }
+
+        .hidden { display: none !important; }
+
+    </style>
+</head>
+<body>
+
+    <nav>
+        <a href="../index.html" class="back-btn">← Voltar ao Lobby</a>
+        <div id="player-id-display" style="font-size: 0.8rem; color: #94a3b8;">ID: #JS-99</div>
+    </nav>
+
+    <div id="game-setup">
+        <h3 style="margin-top:0">Configurar Partida</h3>
+        
+        <label>Modo de Jogo:</label>
+        <select id="mode-select" onchange="toggleBotOptions()">
+            <option value="local">2 Jogadores (Mesma Tela)</option>
+            <option value="bot">Contra Bot (IA)</option>
+            <option value="online">Online (Via ID)</option>
+        </select>
+
+        <div id="bot-config" class="hidden">
+            <label>Dificuldade do Bot:</label>
+            <select id="difficulty-select">
+                <option value="0">Bot Noob (Aleatório)</option>
+                <option value="1">Bot Médio</option>
+                <option value="2">Bot Normal</option>
+                <option value="3">Bot Pensativo</option>
+                <option value="4">Bot Pro</option>
+                <option value="5">Bot Impossível (Minimax)</option>
+            </select>
+        </div>
+
+        <div id="online-config" class="hidden">
+            <input type="text" id="opponent-id" placeholder="ID do oponente">
+        </div>
+
+        <button class="btn-start" onclick="initGame()">INICIAR DESAFIO</button>
+    </div>
+
+    <div id="status">Aguardando início...</div>
+
+    <div id="board">
+        <div class="cell" data-index="0"></div>
+        <div class="cell" data-index="1"></div>
+        <div class="cell" data-index="2"></div>
+        <div class="cell" data-index="3"></div>
+        <div class="cell" data-index="4"></div>
+        <div class="cell" data-index="5"></div>
+        <div class="cell" data-index="6"></div>
+        <div class="cell" data-index="7"></div>
+        <div class="cell" data-index="8"></div>
+    </div>
+
+    <script>
+        let board = Array(9).fill("");
+        let currentPlayer = "X";
+        let isGameActive = false;
+        let gameMode = "local";
+        let botLevel = 0;
+
+        const cells = document.querySelectorAll('.cell');
+        const statusText = document.getElementById('status');
+
+        function toggleBotOptions() {
+            const mode = document.getElementById('mode-select').value;
+            document.getElementById('bot-config').className = mode === 'bot' ? '' : 'hidden';
+            document.getElementById('online-config').className = mode === 'online' ? '' : 'hidden';
+        }
+
+        function initGame() {
+            board = Array(9).fill("");
+            currentPlayer = "X";
+            isGameActive = true;
+            gameMode = document.getElementById('mode-select').value;
+            botLevel = parseInt(document.getElementById('difficulty-select').value);
+            
+            cells.forEach(cell => {
+                cell.innerText = "";
+                cell.classList.remove('x', 'o', 'win');
+            });
+
+            statusText.innerText = "Vez do X";
+            statusText.style.color = "var(--p1-color)";
+        }
+
+        cells.forEach(cell => {
+            cell.addEventListener('click', () => {
+                const idx = cell.dataset.index;
+                if(board[idx] !== "" || !isGameActive) return;
+
+                handleMove(idx);
+
+                if(isGameActive && gameMode === "bot" && currentPlayer === "O") {
+                    setTimeout(executeBotMove, 500);
+                }
+            });
+        });
+
+        function handleMove(idx) {
+            board[idx] = currentPlayer;
+            const cell = cells[idx];
+            cell.innerText = currentPlayer;
+            cell.classList.add(currentPlayer.toLowerCase());
+
+            if(checkWinner()) {
+                statusText.innerText = `Jogador ${currentPlayer} Venceu!`;
+                isGameActive = false;
+                return;
+            }
+
+            if(!board.includes("")) {
+                statusText.innerText = "Empate!";
+                isGameActive = false;
+                return;
+            }
+
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+            statusText.innerText = `Vez do ${currentPlayer}`;
+            statusText.style.color = currentPlayer === "X" ? "var(--p1-color)" : "var(--p2-color)";
+        }
+
+        // --- INTELIGÊNCIA ARTIFICIAL ---
+        function executeBotMove() {
+            let move;
+            const emptyIndices = board.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+
+            // Lógica de Dificuldade
+            if(botLevel === 0) { // Noob
+                move = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+            } 
+            else if (botLevel === 5) { // Impossível (Minimax)
+                move = getBestMove();
+            }
+            else {
+                // Níveis intermediários: Mistura de aleatório com "pensamento"
+                const skill = botLevel / 5;
+                if(Math.random() < skill) {
+                    move = getBestMove();
+                } else {
+                    move = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+                }
+            }
+
+            handleMove(move);
+        }
+
+        // Algoritmo Minimax para o Bot Pro/Impossível
+        function minimax(tempBoard, depth, isMaximizing) {
+            const scores = { X: -10, O: 10, tie: 0 };
+            let result = evaluateBoard(tempBoard);
+            if (result !== null) return scores[result];
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (tempBoard[i] === "") {
+                        tempBoard[i] = "O";
+                        let score = minimax(tempBoard, depth + 1, false);
+                        tempBoard[i] = "";
+                        bestScore = Math.max(score, bestScore);
+                    }
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (tempBoard[i] === "") {
+                        tempBoard[i] = "X";
+                        let score = minimax(tempBoard, depth + 1, true);
+                        tempBoard[i] = "";
+                        bestScore = Math.min(score, bestScore);
+                    }
+                }
+                return bestScore;
+            }
+        }
+
+        function getBestMove() {
+            let bestScore = -Infinity;
+            let move;
+            for (let i = 0; i < 9; i++) {
+                if (board[i] === "") {
+                    board[i] = "O";
+                    let score = minimax(board, 0, false);
+                    board[i] = "";
+                    if (score > bestScore) {
+                        bestScore = score;
+                        move = i;
+                    }
+                }
+            }
+            return move;
+        }
+
+        function evaluateBoard(b) {
+            const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            for (let p of wins) {
+                if(b[p[0]] !== "" && b[p[0]] === b[p[1]] && b[p[0]] === b[p[2]]) return b[p[0]];
+            }
+            if(!b.includes("")) return "tie";
+            return null;
+        }
+
+        function checkWinner() {
+            const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            return wins.some(pattern => {
+                if(board[pattern[0]] !== "" && board[pattern[0]] === board[pattern[1]] && board[pattern[0]] === board[pattern[2]]) {
+                    pattern.forEach(idx => cells[idx].classList.add('win'));
+                    return true;
+                }
+                return false;
+            });
+        }
+    </script>
+</body>
+</html>
